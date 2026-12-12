@@ -1,0 +1,442 @@
+
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¿Quién No Me Sigue?</title>
+
+    <style>
+        body {
+            background-color: #0f0f14;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #a78bfa;
+        }
+
+        main {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 180px;
+            background-color: #242432;
+            color: white;
+            border: 1px solid #444;
+            border-radius: 10px;
+            padding: 12px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+
+        button {
+            background-color: #8b5cf6;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #6d28d9;
+        }
+
+        .texto-centrado {
+            text-align: center;
+        }
+
+        section {
+            margin-bottom: 25px;
+        }
+
+        #resultados {
+            margin-top: 30px;
+            background-color: #181822;
+            padding: 20px;
+            border-radius: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        #resultados li {
+            margin: 10px 0;
+            color: #c4b5fd;
+        }
+
+        .mensaje {
+            color: #a78bfa;
+        }
+
+        .error {
+            color: #f87171;
+        }
+
+
+/* Adaptación para teléfonos */
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    width: 100%;
+    overflow-x: hidden;
+}
+
+body {
+    width: 100%;
+    min-width: 320px;
+    padding: 16px;
+}
+
+main {
+    width: 100%;
+}
+
+textarea {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+}
+
+button {
+    max-width: 100%;
+}
+
+/* Pantallas pequeñas */
+
+@media (max-width: 480px) {
+
+    body {
+        padding: 12px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    h2 {
+        font-size: 20px;
+    }
+
+    h3 {
+        font-size: 17px;
+    }
+
+    textarea {
+        min-height: 160px;
+    }
+
+    button {
+        width: 100%;
+        padding: 14px;
+    }
+
+    #resultados {
+        padding: 15px;
+    }
+
+}
+
+    </style>
+</head>
+
+<body>
+
+    <main>
+
+        <h1>¿Quién No Me Sigue?</h1>
+
+        <p class="texto-centrado">
+            Descubre quién no te sigue de vuelta
+        </p>
+
+        <h2>Comparar cuentas</h2>
+
+        <section>
+
+            <h3>Tus seguidores...</h3>
+
+            <p>Pega aquí la lista de tus seguidores.</p>
+
+            <textarea
+                id="seguidores"
+                placeholder="Pega aquí tus seguidores..."
+                rows="10"></textarea>
+
+        </section>
+
+        <section>
+
+            <h3>Tus seguidos...</h3>
+
+            <p>Pega aquí la lista de las personas que sigues.</p>
+
+            <textarea
+                id="seguidos"
+                placeholder="Pega aquí tus seguidos..."
+                rows="10"></textarea>
+
+        </section>
+
+        <div class="texto-centrado">
+
+            <button id="comparar">
+                Comparar cuentas
+            </button>
+
+        </div>
+
+        <section id="resultados">
+
+            <h2>Resultados</h2>
+
+            <p>
+                Aquí aparecerán las cuentas que no te siguen.
+            </p>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        // 1. Elementos HTML
+
+        const seguidores = document.getElementById("seguidores");
+        const seguidos = document.getElementById("seguidos");
+        const boton = document.getElementById("comparar");
+        const resultados = document.getElementById("resultados");
+
+
+        // 2. Limpiar cada línea
+
+        function limpiarLinea(linea) {
+
+            linea = linea.trim();
+
+            // Si se pega texto con formato Markdown,
+            // utilizar solamente el texto visible.
+
+            const markdown = linea.match(
+                /^\[\*\*(.*?)\*\*\]\(.*\)$/
+            );
+
+            if (markdown) {
+                linea = markdown[1];
+            }
+
+            return linea
+                .replace(/^@/, "")
+                .trim();
+
+        }
+
+
+        // 3. Comprobar si parece un nombre de usuario
+
+        function esUsuarioInstagram(texto) {
+
+            return /^[a-zA-Z0-9._]{1,30}$/.test(texto);
+
+        }
+
+
+        // 4. Detectar nombres visibles ambiguos
+
+        function esNombreVisibleAmbiguo(texto) {
+
+            // Ejemplos: ruby, noe, David, is.
+
+            return /^[a-zA-Z]{1,10}\.?$/.test(texto);
+
+        }
+
+
+        // 5. Extraer usuarios de Instagram
+
+        function extraerUsuarios(texto) {
+
+            const lineas = texto
+                .split(/\r?\n/)
+                .map(limpiarLinea);
+
+            const usuarios = new Set();
+
+            let usuarioAnterior = false;
+
+            for (const linea of lineas) {
+
+                if (!linea) continue;
+
+
+                // Ignorar separadores
+
+                if (linea === "·") {
+                    continue;
+                }
+
+
+                // Ignorar sugerencias
+
+                if (/sugerencia para ti/i.test(linea)) {
+
+                    usuarioAnterior = false;
+
+                    continue;
+
+                }
+
+
+                // Ignorar descripciones de fotografías
+
+                if (/^foto del perfil de/i.test(linea)) {
+
+                    usuarioAnterior = false;
+
+                    continue;
+
+                }
+
+
+                // Ignorar nombres visibles que parecen usuarios,
+                // cuando aparecen inmediatamente después de una cuenta.
+
+                if (
+                    usuarioAnterior &&
+                    esNombreVisibleAmbiguo(linea)
+                ) {
+
+                    usuarioAnterior = false;
+
+                    continue;
+
+                }
+
+
+                // Reconocer un nombre de usuario real
+
+                if (esUsuarioInstagram(linea)) {
+
+                    const usuario = linea.toLowerCase();
+
+                    usuarios.add(usuario);
+
+                    usuarioAnterior = true;
+
+                } else {
+
+                    // Nombre visible normal
+
+                    usuarioAnterior = false;
+
+                }
+
+            }
+
+            return [...usuarios];
+
+        }
+
+
+        // 6. Comparar seguidores y seguidos
+
+        boton.addEventListener("click", function() {
+
+            const listaSeguidores = extraerUsuarios(
+                seguidores.value
+            );
+
+            const listaSeguidos = extraerUsuarios(
+                seguidos.value
+            );
+
+
+            // 7. Validar las listas
+
+            if (
+                listaSeguidores.length === 0 ||
+                listaSeguidos.length === 0
+            ) {
+
+                resultados.innerHTML = `
+                    <h2>Resultados</h2>
+
+                    <p class="error">
+                        No se encontraron suficientes usuarios.
+                        Comprueba las listas pegadas.
+                    </p>
+                `;
+
+                return;
+
+            }
+
+
+            // 8. Crear conjunto de seguidores
+
+            const conjuntoSeguidores = new Set(
+                listaSeguidores
+            );
+
+
+            // 9. Encontrar cuentas que no siguen de vuelta
+
+            const noMeSiguen = listaSeguidos.filter(
+                usuario => !conjuntoSeguidores.has(usuario)
+            );
+
+
+            // 10. Mostrar resultados
+
+            resultados.innerHTML = "<h2>Resultados</h2>";
+
+            if (noMeSiguen.length === 0) {
+
+                resultados.innerHTML += `
+                    <p class="mensaje">
+                        ¡Todos te siguen de vuelta!
+                    </p>
+                `;
+
+            } else {
+
+                resultados.innerHTML += `
+                    <p class="mensaje">
+                        No te siguen de vuelta: ${noMeSiguen.length}
+                    </p>
+                `;
+
+                const lista = document.createElement("ul");
+
+                noMeSiguen.forEach(usuario => {
+
+                    const elemento = document.createElement("li");
+
+                    elemento.textContent = "@" + usuario;
+
+                    lista.appendChild(elemento);
+
+                });
+
+                resultados.appendChild(lista);
+
+            }
+
+        });
+
+    </script>
+
+</body>
+
+</html>
