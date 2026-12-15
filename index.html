@@ -81,72 +81,81 @@
             color: #f87171;
         }
 
+        /* Contadores */
 
-/* Adaptación para teléfonos */
+        .contador {
+            color: #a78bfa;
+            font-size: 14px;
+            margin-top: 10px;
+            font-weight: bold;
+        }
 
-* {
-    box-sizing: border-box;
-}
 
-html {
-    width: 100%;
-    overflow-x: hidden;
-}
+        /* Adaptación para teléfonos */
 
-body {
-    width: 100%;
-    min-width: 320px;
-    padding: 16px;
-}
+        * {
+            box-sizing: border-box;
+        }
 
-main {
-    width: 100%;
-}
+        html {
+            width: 100%;
+            overflow-x: hidden;
+        }
 
-textarea {
-    width: 100%;
-    min-width: 0;
-    font-size: 16px;
-}
+        body {
+            width: 100%;
+            min-width: 320px;
+            padding: 16px;
+        }
 
-button {
-    max-width: 100%;
-}
+        main {
+            width: 100%;
+        }
 
-/* Pantallas pequeñas */
+        textarea {
+            width: 100%;
+            min-width: 0;
+            font-size: 16px;
+        }
 
-@media (max-width: 480px) {
+        button {
+            max-width: 100%;
+        }
 
-    body {
-        padding: 12px;
-    }
+        /* Pantallas pequeñas */
 
-    h1 {
-        font-size: 25px;
-    }
+        @media (max-width: 480px) {
 
-    h2 {
-        font-size: 20px;
-    }
+            body {
+                padding: 12px;
+            }
 
-    h3 {
-        font-size: 17px;
-    }
+            h1 {
+                font-size: 25px;
+            }
 
-    textarea {
-        min-height: 160px;
-    }
+            h2 {
+                font-size: 20px;
+            }
 
-    button {
-        width: 100%;
-        padding: 14px;
-    }
+            h3 {
+                font-size: 17px;
+            }
 
-    #resultados {
-        padding: 15px;
-    }
+            textarea {
+                min-height: 160px;
+            }
 
-}
+            button {
+                width: 100%;
+                padding: 14px;
+            }
+
+            #resultados {
+                padding: 15px;
+            }
+
+        }
 
     </style>
 </head>
@@ -174,6 +183,10 @@ button {
                 placeholder="Pega aquí tus seguidores..."
                 rows="10"></textarea>
 
+            <p class="contador" id="contadorSeguidores">
+                Seguidores detectados: 0
+            </p>
+
         </section>
 
         <section>
@@ -186,6 +199,10 @@ button {
                 id="seguidos"
                 placeholder="Pega aquí tus seguidos..."
                 rows="10"></textarea>
+
+            <p class="contador" id="contadorSeguidos">
+                Seguidos detectados: 0
+            </p>
 
         </section>
 
@@ -217,6 +234,9 @@ button {
         const seguidos = document.getElementById("seguidos");
         const boton = document.getElementById("comparar");
         const resultados = document.getElementById("resultados");
+
+        const contadorSeguidores = document.getElementById("contadorSeguidores");
+        const contadorSeguidos = document.getElementById("contadorSeguidos");
 
 
         // 2. Limpiar cada línea
@@ -349,7 +369,35 @@ button {
         }
 
 
-        // 6. Comparar seguidores y seguidos
+        // 6. Actualizar contadores
+
+        function actualizarContadores() {
+
+            const listaSeguidores = extraerUsuarios(
+                seguidores.value
+            );
+
+            const listaSeguidos = extraerUsuarios(
+                seguidos.value
+            );
+
+            contadorSeguidores.textContent =
+                `Seguidores detectados: ${listaSeguidores.length}`;
+
+            contadorSeguidos.textContent =
+                `Seguidos detectados: ${listaSeguidos.length}`;
+
+        }
+
+
+        // 7. Detectar cambios en las listas
+
+        seguidores.addEventListener("input", actualizarContadores);
+
+        seguidos.addEventListener("input", actualizarContadores);
+
+
+        // 8. Comparar seguidores y seguidos
 
         boton.addEventListener("click", function() {
 
@@ -362,7 +410,12 @@ button {
             );
 
 
-            // 7. Validar las listas
+            // Actualizar contadores
+
+            actualizarContadores();
+
+
+            // 9. Validar las listas
 
             if (
                 listaSeguidores.length === 0 ||
@@ -383,21 +436,21 @@ button {
             }
 
 
-            // 8. Crear conjunto de seguidores
+            // 10. Crear conjunto de seguidores
 
             const conjuntoSeguidores = new Set(
                 listaSeguidores
             );
 
 
-            // 9. Encontrar cuentas que no siguen de vuelta
+            // 11. Encontrar cuentas que no siguen de vuelta
 
             const noMeSiguen = listaSeguidos.filter(
                 usuario => !conjuntoSeguidores.has(usuario)
             );
 
 
-            // 10. Mostrar resultados
+            // 12. Mostrar resultados
 
             resultados.innerHTML = "<h2>Resultados</h2>";
 
